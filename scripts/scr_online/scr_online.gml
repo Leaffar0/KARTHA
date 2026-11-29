@@ -681,6 +681,7 @@ function online_tentar_jogar_carta_especial(_carta) {
                 if (_dist < _menor) { _menor = _dist; _recurso_alvo = _recurso; }
             }
             if (instance_exists(_recurso_alvo)) {
+                _payload.resourceId = _recurso_alvo.online_instance_id;
                 _payload.resourceType = _recurso_alvo.tipo;
                 _payload.targetSeat = online_assento_do_lado(_recurso_alvo.dono);
             } else _valido = false;
@@ -795,6 +796,8 @@ function online_mensagem_erro(_motivo) {
         case "limite_tropas_turno": return "Limite de tropas deste turno";
         case "limite_construcoes_turno": return "Limite de construções deste turno";
         case "recurso_ja_colocado": return "Você já colocou 1 recurso neste turno";
+        case "recurso_bloqueado": return "Este recurso está bloqueado";
+        case "recurso_invalido": return "Selecione uma carta de recurso válida";
         case "recurso_ja_retirado": return "Você já retirou 1 recurso neste turno";
         case "limite_recursos": return "Área de recursos cheia";
         case "movimento_fora_tabuleiro": return "Movimento inválido";
@@ -933,7 +936,7 @@ function online_sprite_recurso(_tipo) {
     return spr_recurso_mana;
 }
 
-function online_criar_recurso_confirmado(_tipo, _dono, _virado, _quantidade = 1, _instance_id = "", _visual_anterior = noone, _atraso = 0) {
+function online_criar_recurso_confirmado(_tipo, _dono, _virado, _quantidade = 1, _instance_id = "", _visual_anterior = noone, _atraso = 0, _bloqueio = 0) {
     var _slot = noone;
     for (var i = 0; i < instance_number(obj_slot_recurso); i++) {
         var _teste = instance_find(obj_slot_recurso, i);
@@ -943,6 +946,7 @@ function online_criar_recurso_confirmado(_tipo, _dono, _virado, _quantidade = 1,
     var _recurso = instance_create_layer(_slot.x, _slot.y, "Instances", obj_recurso);
     _recurso.tipo = _tipo;
     _recurso.dono = _dono;
+    _recurso.bloqueado_turnos = _bloqueio;
     _recurso.virado = _virado;
     _recurso.virado_anterior = _virado;
     _recurso.rotacao_atual = _virado ? 90 : 0;
@@ -1035,7 +1039,8 @@ function online_reconstruir_recursos(_jogadores, _recursos = noone, _acao = noon
                 } else _desvirou = true;
             }
             online_criar_recurso_confirmado(_rr.type, online_lado_do_assento(_rr.owner),
-                _rr.used, _rr.amount, _rr.instanceId, _anterior, _atraso);
+                _rr.used, _rr.amount, _rr.instanceId, _anterior, _atraso,
+                variable_struct_exists(_rr, "blockedTurns") ? _rr.blockedTurns : 0);
         }
         if (_desvirou) audio_play_sound(snd_shuffle, 1, false, 0.15, 0, 1.18);
         return;
@@ -1184,7 +1189,6 @@ function online_sincronizar_equipamentos(_carta, _ids) {
 }
 
 function online_sincronizar_efeitos_ativos(_jogadores, _terreno_id) {
-    with (obj_recurso) bloqueado_turnos = 0;
     obj_controlador.bencaos_jogador = [];
     obj_controlador.bencaos_inimigo = [];
     obj_controlador.maldicoes_jogador = [];
@@ -1237,9 +1241,9 @@ function online_sincronizar_efeitos_ativos(_jogadores, _terreno_id) {
             else
                 adicionar_bencao(_dono, _efeito, _nome_efeito, _sprite_efeito);
         }
-        if (variable_struct_exists(_dados, "blockedResource") && _dados.blockedResource != "") {
+        if (variable_struct_exists(_dados, "blockedResource")) {
             with (obj_recurso) {
-                if (dono == _dono && tipo == _dados.blockedResource) bloqueado_turnos = _dados.blockedTurns;
+                if (dono == _dono) bloqueado_turnos = (tipo == _dados.blockedResource) ? _dados.blockedTurns : 0;
             }
         }
     }

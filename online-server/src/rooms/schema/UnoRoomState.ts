@@ -27,8 +27,6 @@ export const PlayerSchema = schema({
   terrainPlayed: t.boolean(),
   hasTakenTurn: t.boolean(),
   initialHandDrawn: t.boolean(),
-  blockedResource: t.string(),
-  blockedTurns: t.number(),
   evolutionsUsed: t.number(),
   nulo: t.number(),
   nuloUsed: t.number(),

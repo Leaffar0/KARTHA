@@ -9,8 +9,8 @@ function load(context, file, names) {
     const start = source.indexOf(`function ${name}(`), end = source.indexOf('\nfunction ', start + 1);
     assert.ok(start >= 0, name);
     let code = source.slice(start, end < 0 ? undefined : end).replace(/^#.*$/gm, '');
-    code = code.replace(/with \(obj_recurso\) \{([\s\S]*?)\n    \}/,
-      'for (const _instance of groups[obj_recurso]) { with (_instance) {$1\n    }}');
+    code = code.replace(/with \((obj_\w+)\) \{/g,
+      'for (const _instance of groups[$1]) with (_instance) {');
     vm.runInContext(code, context);
   }
 }

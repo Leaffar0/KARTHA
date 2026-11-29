@@ -1795,7 +1795,7 @@ function ajustar_custo_por_terreno(_custo, _categoria) {
 
 // Reserva recursos específicos primeiro e deixa custos neutros/"qualquer" por
 // último, impedindo que a mesma carta de recurso pague duas partes do custo.
-function selecionar_recursos_para_custo(_custo, _dono, _categoria = "") {
+function selecionar_recursos_para_custo(_custo, _dono, _categoria = "", _recurso_simulado = noone) {
     var _necessidades = ajustar_custo_por_terreno(_custo, _categoria);
     var _disponiveis = [];
     var _nulos = [];
@@ -1812,6 +1812,10 @@ function selecionar_recursos_para_custo(_custo, _dono, _categoria = "") {
         if (!virado && dono == _dono && bloqueado_turnos <= 0)
             array_push(tipo == "nulo" ? _nulos : _disponiveis, { recurso: id, restante: max(1, quantidade) });
     }
+    if (_recurso_simulado != noone) {
+        var _grupo = _recurso_simulado.tipo == "nulo" ? _nulos : _disponiveis;
+        array_push(_grupo, { recurso: _recurso_simulado, restante: _recurso_simulado.quantidade });
+    }
     // Use os coringas só depois dos recursos comuns.
     for (var n = 0; n < array_length(_nulos); n++) array_push(_disponiveis, _nulos[n]);
     var _selecionados = [];
@@ -1826,7 +1830,7 @@ function selecionar_recursos_para_custo(_custo, _dono, _categoria = "") {
             for (var j = 0; j < array_length(_disponiveis); j++) {
                 var _entrada_recurso = _disponiveis[j];
                 var _recurso = _entrada_recurso.recurso;
-                if (!instance_exists(_recurso) || _entrada_recurso.restante <= 0) continue;
+                if (_entrada_recurso.restante <= 0) continue;
                 if (_eh_neutro || _recurso.tipo == _item.tipo || _recurso.tipo == "nulo") {
                     var _usar = min(_entrada_recurso.restante, _item.quantidade - _pagos);
                     // No servidor, cada recurso é reservado por inteiro para uma parte do custo.

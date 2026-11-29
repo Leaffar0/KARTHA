@@ -255,10 +255,9 @@ test('a Null Resource keeps its identity on placement, activation and return to 
   assert.equal(data.resources[0].type, 'nulo');
   for (const type of ['mana', 'sangue', 'ossos', 'sucata']) {
     r.resetPlayerTurn(player);
-    player.blockedResource = 'nulo';
-    player.blockedTurns = 1;
+    data.resources[0].blockedTurns = 1;
     assert.equal(r.spendResourceUnits(0, type, 1), false);
-    player.blockedTurns = 0;
+    data.resources[0].blockedTurns = 0;
     assert.equal(r.spendResourceUnits(0, type, 1), true);
     assert.equal(player.nuloUsed, 1);
     assert.equal(r.spendResourceUnits(0, type, 1), false);
@@ -290,4 +289,114 @@ test('public choice notices identify only the chooser and the kind of decision',
   assert.equal(JSON.stringify(r.publicChoice()), '{"seat":0,"kind":"veil"}');
   r.state.phase = 'finished';
   assert.equal(r.publicChoice(), null);
+});
+
+test('Bloqueio targets one resource, survives snapshots, and expires on its owner’s turns', () => {
+  const r = match();
+  for (const data of r.privatePlayers) Object.assign(data, { deck: [], discard: [], resources: [], traps: [] });
+  const caster = r.playerBySeat(1), owner = r.playerBySeat(0);
+  Object.assign(caster, { hasTakenTurn: true, spellsUsed: 0 });
+  const hand = r.privatePlayers[1].hand;
+  for (const id of ['block1', 'block2']) hand.push({ instanceId: id, definitionId: 'bloqueio_recurso' });
+  const resources = r.privatePlayers[0].resources;
+  for (const id of ['a', 'b', 'c']) resources.push({ instanceId: id, definitionId: 'mana', type: 'mana', amount: 1, used: false });
+  const cast = (cardId, target) => r.playSpell(1, { cardId, resourceType: 'mana', targetSeat: 0, ...target });
+  assert.equal(cast('block1', { resourceId: 'missing' }).ok, false);
+  assert.equal(cast('block1', {}).ok, false);
+  assert.equal(hand.length, 2);
+  assert.equal(cast('block1', { resourceId: 'b' }).details.resourceId, 'b');
+  assert.equal(r.spendResourceUnits(0, 'mana', 2), true);
+  assert.deepEqual(resources.map(item => item.used), [true, false, true]);
+  assert.equal(r.removeResource(0, { resourceId: 'b' }).reason, 'recurso_bloqueado');
+  assert.equal(owner.resourceRemoved, undefined);
+  r.resetPlayerTurn(owner);
+  r.resetPlayerTurn(owner);
+  assert.equal(cast('block2', { resourceId: 'a' }).ok, true);
+  r.resetPlayerTurn(caster);
+  for (const client of r.clients) {
+    let snapshot;
+    r.sendJson = (_, type, payload) => { if (type === 'public_state') snapshot = payload; };
+    RoomType.prototype.sendPublicState.call(r, client);
+    assert.deepEqual(Array.from(snapshot.resources, res => res.blockedTurns), [3, 2, 0]);
+  }
+  for (const remaining of [[3, 1], [2, 0]]) {
+    r.resetPlayerTurn(owner);
+    assert.deepEqual(resources.slice(0, 2).map(item => item.blockedTurns), remaining);
+  }
+  assert.equal(r.removeResource(0, { resourceId: 'b' }).ok, true);
+  assert.equal(r.privatePlayers[0].hand[0].instanceId, 'b');
+});
+
+function botRules() {
+  const local = localRules();
+  Object.assign(local, {
+    room_width: 1000, global: { CARTA_ALTURA: 100 }, obj_carta: 'troops', obj_construcao: 'buildings',
+    array_delete: (a, i, n) => a.splice(i, n), array_create: (n, value) => Array(n).fill(value),
+    spr_carta_sangue_suga: 1, spr_recurso_sangue: 1, spr_recurso_mana: 1, spr_recurso_ossos: 1, spr_recurso_nulo: 1,
+    debug_combate() {}, registrar_jogada_recente() {}, registrar_ultima_carta_jogada() {},
+    registrar_descarte_dados() {}, embaralhar_array() {}, ultima_carta_jogada: () => null,
+  });
+  Object.assign(local.groups, { troops: [], buildings: [] });
+  Object.assign(local.obj_controlador, { vida_jogador: 20, terreno_ativo: '', mao_inimigo: [], monte_inimigo: [],
+    recursos_inimigo: local.groups.resources, magias_usadas_este_turno: 0, primeiro_turno_inimigo: false });
+  loadGml(local, 'scripts/scr_cartas/scr_cartas.gml', ['criar_dados_item_sangue_suga', 'criar_dados_recurso_sangue',
+    'criar_dados_recurso_mana', 'criar_dados_recurso_ossos', 'criar_dados_recurso_nulo', 'funcao_recurso_por_tipo',
+    'buscar_recurso_no_deck', 'pode_pagar_custo']);
+  loadGml(local, 'scripts/scr_ui/scr_ui.gml', ['categoria_bloqueada_primeiro_turno']);
+  loadGml(local, 'scripts/scr_ia/scr_ia.gml', ['ia_escolher_alvo_magia', 'ia_jogar_magias', 'ia_jogar_recursos', 'ia_carta_pode_aproveitar_recurso']);
+  return local;
+}
+
+test('Sangue Suga stays in the bot hand on failure and uses one spell only on a successful draw', () => {
+  const bot = botRules(), state = bot.obj_controlador;
+  let discarded = 0;
+  bot.registrar_descarte_dados = () => discarded++;
+  state.mao_inimigo.push(bot.criar_dados_item_sangue_suga);
+  assert.equal(bot.ia_jogar_magias(), false);
+  assert.equal(discarded, 0);
+  assert.equal(state.magias_usadas_este_turno, 0);
+  assert.equal(state.mao_inimigo[0], bot.criar_dados_item_sangue_suga);
+  // Another legal spell can still be selected when the search is unavailable.
+  state.mao_inimigo.push(bot.criar_dados_magica_bola_fogo);
+  const mana = { tipo: 'mana', quantidade: 2, virado: false, dono: 'inimigo', bloqueado_turnos: 0 };
+  mana.id = mana;
+  bot.groups.resources.push(mana);
+  bot.lancar_bola_de_fogo = () => {};
+  assert.equal(bot.ia_jogar_magias(), true);
+  assert.equal(mana.virado, true);
+  assert.deepEqual(state.mao_inimigo, [bot.criar_dados_item_sangue_suga]);
+  state.monte_inimigo.push(bot.criar_dados_recurso_sangue);
+  assert.equal(bot.ia_jogar_magias(), true);
+  assert.equal(discarded, 2);
+  assert.equal(state.magias_usadas_este_turno, 2);
+  assert.equal(state.monte_inimigo.length, 0);
+  assert.deepEqual(state.mao_inimigo, [bot.criar_dados_recurso_sangue]);
+});
+
+test('bot chooses a resource for a playable spell using terrain, wildcards and available units', () => {
+  for (const [field, terrain, candidates, firstTurn, expected] of [
+    [['mana'], '', ['ossos', 'mana'], false, 'mana'],
+    [['mana'], '', ['ossos', 'nulo'], false, 'nulo'],
+    [[], 'planicies_profanas', ['ossos', 'nulo'], false, 'nulo'],
+    [['mana'], 'planicies_profanas', ['ossos', 'mana'], false, 'ossos'],
+    [['bloqueado'], '', ['ossos', 'mana'], false, 'ossos'],
+    [['virado'], '', ['ossos', 'mana'], false, 'ossos'],
+    [['mana'], '', ['ossos', 'mana'], true, 'ossos'],
+  ]) {
+    const bot = botRules(), state = bot.obj_controlador;
+    state.terreno_ativo = terrain;
+    state.primeiro_turno_inimigo = firstTurn;
+    for (const status of field) {
+      const mana = { tipo: 'mana', quantidade: 1, virado: status === 'virado', dono: 'inimigo', bloqueado_turnos: Number(status === 'bloqueado') };
+      mana.id = mana;
+      bot.groups.resources.push(mana);
+    }
+    state.mao_inimigo.push(bot.criar_dados_magica_bola_fogo, ...candidates.map(type => bot.funcao_recurso_por_tipo(type)));
+    let selected;
+    bot.colocar_recurso = type => { selected = type; return 'colocado'; };
+    bot.ia_jogar_recursos();
+    assert.equal(selected, expected);
+    assert.equal(state.mao_inimigo.length, candidates.length);
+    assert.equal(bot.groups.resources.some(resource => resource.virado), field.includes('virado'));
+  }
 });

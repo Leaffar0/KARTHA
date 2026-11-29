@@ -94,7 +94,10 @@ function ia_escolher_alvo_magia(_dados) {
     var _escolha = { tipo: "", alvo: noone, dono_castelo: "", pontuacao: -999999 };
 
     if (_dados.nome == "Dados Manipulados") return { tipo: "propria", alvo: noone, dono_castelo: "", pontuacao: 85 };
-    if (_dados.nome == "Sangue Suga") return { tipo: "propria", alvo: noone, dono_castelo: "", pontuacao: 70 };
+    if (_dados.nome == "Sangue Suga") {
+        if (array_get_index(obj_controlador.monte_inimigo, funcao_recurso_por_tipo("sangue")) < 0) return _escolha;
+        return { tipo: "propria", alvo: noone, dono_castelo: "", pontuacao: 70 };
+    }
     if (variable_struct_exists(_dados, "efeitos") && is_array(_dados.efeitos) && array_length(_dados.efeitos) > 0) {
         var _modo_alvo_decl = variable_struct_exists(_dados, "alvo") ? _dados.alvo : "inimigo";
         if (_modo_alvo_decl == "nenhum")
@@ -117,8 +120,10 @@ function ia_escolher_alvo_magia(_dados) {
         }
         return _escolha;
     }
-    if (_dados.nome == "Refração Temporal" && ultima_carta_jogada("inimigo") != noone)
+    if (_dados.nome == "Refração Temporal") {
+        if (ultima_carta_jogada("inimigo") == noone) return _escolha;
         return { tipo: "propria", alvo: noone, dono_castelo: "", pontuacao: 75 };
+    }
     if (_dados.nome == "Bloqueio de Recurso") {
         with (obj_recurso) {
             if (dono != "jogador" || bloqueado_turnos > 0) continue;
@@ -170,8 +175,7 @@ function ia_escolher_alvo_magia(_dados) {
     return _escolha;
 }
 
-// Usa no máximo uma magia por turno e considera tropas, construções e castelo
-// quando a carta escolhida for Bola de Fogo.
+// Cada chamada resolve uma magia. O turno permite até duas.
 function ia_jogar_magias() {
     if (obj_controlador.primeiro_turno_inimigo || obj_controlador.magias_usadas_este_turno >= 2) return false;
 
@@ -191,22 +195,18 @@ function ia_jogar_magias() {
 
     var _funcao_magia = obj_controlador.mao_inimigo[_melhor_indice];
     var _magia = _funcao_magia();
-    pagar_custo(_magia.custo, "inimigo", _magia.categoria, _melhor_escolha.alvo);
-    array_delete(obj_controlador.mao_inimigo, _melhor_indice, 1);
-    registrar_descarte_dados(_magia, "inimigo");
-    registrar_ultima_carta_jogada(_funcao_magia, "inimigo");
-
+    var _executou = true;
     switch (_magia.nome) {
         case "Bola de Fogo":
             lancar_bola_de_fogo(_melhor_escolha.alvo, _magia.dado_efeito, _magia.chance_queimar,
                 _melhor_escolha.tipo, _melhor_escolha.dono_castelo, "inimigo");
         break;
-        case "Veneno Mortal": aplicar_envenenado(_melhor_escolha.alvo); break;
-        case "Congelante": aplicar_congelado(_melhor_escolha.alvo); break;
-        case "Choque Elétrico": aplicar_eletrocutado(_melhor_escolha.alvo); break;
+        case "Veneno Mortal": _executou = aplicar_envenenado(_melhor_escolha.alvo); break;
+        case "Congelante": _executou = aplicar_congelado(_melhor_escolha.alvo); break;
+        case "Choque Elétrico": _executou = aplicar_eletrocutado(_melhor_escolha.alvo); break;
         case "Eutanásia": destruir_tropa(_melhor_escolha.alvo, true); break;
-        case "Bloqueio de Recurso": bloquear_recurso(_melhor_escolha.alvo, 3); break;
-        case "Sangue Suga": buscar_recurso_no_deck("sangue", "inimigo"); break;
+        case "Bloqueio de Recurso": _executou = bloquear_recurso(_melhor_escolha.alvo, 3); break;
+        case "Sangue Suga": _executou = buscar_recurso_no_deck("sangue", "inimigo"); break;
         case "Dados Manipulados": ativar_dados_manipulados("inimigo", room_width / 2, 90); break;
         case "Refração Temporal":
             var _ultima_ia = ultima_carta_jogada("inimigo");
@@ -222,11 +222,18 @@ function ia_jogar_magias() {
         default:
             if (variable_struct_exists(_magia, "efeitos") && is_array(_magia.efeitos)
                 && array_length(_magia.efeitos) > 0)
-                executar_efeitos_declarativos(_magia.efeitos, _melhor_escolha.alvo, "inimigo");
+                _executou = executar_efeitos_declarativos(_magia.efeitos, _melhor_escolha.alvo, "inimigo");
             else if (variable_struct_exists(_magia, "efeito_tipo"))
-                aplicar_condicao_por_chave(_melhor_escolha.alvo, _magia.efeito_tipo);
+                _executou = aplicar_condicao_por_chave(_melhor_escolha.alvo, _magia.efeito_tipo);
+            else _executou = false;
         break;
     }
+
+    if (!_executou) return false;
+    pagar_custo(_magia.custo, "inimigo", _magia.categoria, _melhor_escolha.alvo);
+    array_delete(obj_controlador.mao_inimigo, _melhor_indice, 1);
+    registrar_descarte_dados(_magia, "inimigo");
+    registrar_ultima_carta_jogada(_funcao_magia, "inimigo");
 
     var _nome_alvo = "efeito próprio";
     if (_melhor_escolha.tipo == "castelo") _nome_alvo = "castelo do jogador";
@@ -768,13 +775,30 @@ function ia_jogar_cartas() {
     }
 }
 
+function ia_carta_pode_aproveitar_recurso(_dados) {
+    if (obj_controlador.primeiro_turno_inimigo && categoria_bloqueada_primeiro_turno(_dados.categoria)) return false;
+    switch (_dados.categoria) {
+        case "magica": return ia_escolher_alvo_magia(_dados).tipo != "";
+        case "tropa": return ia_escolher_slot_entrada() != noone;
+        case "construcao": return ia_slot_construcao_livre() != noone;
+        case "item_consumivel":
+            if (variable_struct_exists(_dados, "cura")) return ia_melhor_tropa_ferida() != noone;
+            break;
+    }
+    return true;
+}
+
 function ia_jogar_recursos() {
-    // filtra na mão da IA só as cartas de recurso disponíveis
     var _indices_recurso = [];
+    var _cartas_sem_pagamento = [];
     for (var i = 0; i < array_length(obj_controlador.mao_inimigo); i++) {
         var _dados_teste = obj_controlador.mao_inimigo[i]();
         if (_dados_teste.categoria == "recurso") {
             array_push(_indices_recurso, i);
+        } else if (_dados_teste.custo != noone
+            && !pode_pagar_custo(_dados_teste.custo, "inimigo", _dados_teste.categoria)
+            && ia_carta_pode_aproveitar_recurso(_dados_teste)) {
+            array_push(_cartas_sem_pagamento, _dados_teste);
         }
     }
 
@@ -783,7 +807,7 @@ function ia_jogar_recursos() {
         return;
     }
 
-    // Prefere, entre as opções que ela TEM na mão, o tipo que está em menor quantidade em campo.
+    // A variedade de recursos em campo desempata opções que liberam o mesmo número de cartas.
     var _tipos = ["sangue", "ossos", "sucata", "mana", "nulo"];
     var _contagens = array_create(array_length(_tipos), 0);
 
@@ -801,6 +825,7 @@ function ia_jogar_recursos() {
 
     var _melhor_indice_mao = _indices_recurso[0];
     var _melhor_contagem = 9999;
+    var _mais_jogadas = -1;
 
     for (var i = 0; i < array_length(_indices_recurso); i++) {
         var _indice_mao = _indices_recurso[i];
@@ -808,7 +833,14 @@ function ia_jogar_recursos() {
         var _tipo_idx = array_get_index(_tipos, _dados.tipo_recurso);
         var _contagem_tipo = (_tipo_idx != -1) ? _contagens[_tipo_idx] : 0;
 
-        if (_contagem_tipo < _melhor_contagem) {
+        var _extra = { tipo: _dados.tipo_recurso, quantidade: variable_struct_exists(_dados, "valor_recurso") ? _dados.valor_recurso : 1 };
+        var _jogadas = 0;
+        for (var j = 0; j < array_length(_cartas_sem_pagamento); j++) {
+            var _carta = _cartas_sem_pagamento[j];
+            if (selecionar_recursos_para_custo(_carta.custo, "inimigo", _carta.categoria, _extra).sucesso) _jogadas++;
+        }
+        if (_jogadas > _mais_jogadas || (_jogadas == _mais_jogadas && _contagem_tipo < _melhor_contagem)) {
+            _mais_jogadas = _jogadas;
             _melhor_contagem = _contagem_tipo;
             _melhor_indice_mao = _indice_mao;
         }
@@ -827,6 +859,17 @@ function ia_jogar_recursos() {
     }
 }
 
+function ia_slot_construcao_livre() {
+    var _slot_livre = noone;
+    with (obj_slot_construcao) {
+        if (!ocupado && dono == "inimigo") {
+            _slot_livre = id;
+            break;
+        }
+    }
+    return _slot_livre;
+}
+
 function ia_jogar_construcao() {
     if (obj_controlador.construcoes_jogadas_este_turno >= 1) return;
 
@@ -841,14 +884,7 @@ function ia_jogar_construcao() {
 
     if (array_length(_indices_construcao) == 0) return;
 
-    var _slot_livre = noone;
-    with (obj_slot_construcao) {
-        if (!ocupado && dono == "inimigo") {
-            _slot_livre = id;
-            break;
-        }
-    }
-
+    var _slot_livre = ia_slot_construcao_livre();
     if (_slot_livre == noone) return;
 
     // tenta cada construção que ela tem na mão até achar uma que dê pra pagar

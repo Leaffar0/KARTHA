@@ -17,7 +17,7 @@ interface PrivateCard {
 }
 
 interface ActiveTrap { instanceId: string; definitionId: string; lane: number; position: number; ready: boolean; targetId: string; }
-interface ActiveResource { instanceId: string; definitionId: string; type: ResourceType; amount: number; used: boolean; }
+interface ActiveResource { instanceId: string; definitionId: string; type: ResourceType; amount: number; used: boolean; blockedTurns?: number; freshBlock?: boolean; }
 interface ActiveEffectCard {
   definitionId: string;
   effect: string;
@@ -337,7 +337,6 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     player.initialHandDrawn = false;
     this.resetPlayerTurn(player);
     player.mana = 0; player.sangue = 0; player.ossos = 0; player.sucata = 0; player.nulo = 0;
-      player.blockedResource = ""; player.blockedTurns = 0;
     player.evolutionsUsed = 0;
     this.state.players.set(client.sessionId, player);
     this.privatePlayers[seat] = { deck: [], hand: [], discard: [], abyss: [], resources: [],
@@ -445,7 +444,6 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
       player.initialHandDrawn = false;
       player.initiative = 0;
       player.mana = 0; player.sangue = 0; player.ossos = 0; player.sucata = 0; player.nulo = 0;
-      player.blockedResource = ""; player.blockedTurns = 0;
     player.evolutionsUsed = 0;
       player.manaUsed = 0; player.sangueUsed = 0; player.ossosUsed = 0; player.sucataUsed = 0; player.nuloUsed = 0;
       this.resetPlayerTurn(player);
@@ -630,6 +628,7 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     const index = data.resources.findIndex((resource) =>
       resource.instanceId === resourceId || (!resourceId && resource.type === type));
     if (index < 0) return { ok: false, reason: "recurso_invalido" };
+    if (data.resources[index].blockedTurns) return { ok: false, reason: "recurso_bloqueado" };
     const [resource] = data.resources.splice(index, 1);
     data.hand.push({ instanceId: resource.instanceId, definitionId: resource.definitionId });
     player.resourceRemoved = true;
@@ -917,19 +916,25 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     let details: Record<string, unknown> = { cardId: found.card.instanceId, definitionId: found.card.definitionId, effect };
     const declarativeTarget = found.definition.target ?? "inimigo";
     let searched: ResourceType | undefined;
+    let blockTarget: ActiveResource | undefined;
 
     if (effect === "buscar_sangue") {
       if (!this.privatePlayers[seat].deck.some((card) => CARD_DEFINITIONS[card.definitionId]?.resourceType === "sangue"))
         return { ok: false, reason: "recurso_nao_encontrado" };
       searched = "sangue";
     } else if (effect === "bloqueio_recurso") {
-      const resourceType = typeof payload.resourceType === "string" && RESOURCE_ORDER.includes(payload.resourceType as ResourceType)
-        ? payload.resourceType as ResourceType : undefined;
       const targetSeat = numberInRange(payload.targetSeat, 0, 1);
-      if (!resourceType || targetSeat === undefined) return { ok: false, reason: "recurso_invalido" };
-      const targetPlayer = this.playerBySeat(targetSeat)!;
-      if (targetPlayer[resourceType] <= 0) return { ok: false, reason: "recurso_invalido" };
-      details = { ...details, resourceType, targetSeat, turns: 3 };
+      if (targetSeat === undefined) return { ok: false, reason: "recurso_invalido" };
+      const resources = this.privatePlayers[targetSeat].resources;
+      if (payload.resourceId !== undefined) {
+        blockTarget = resources.find(resource => resource.instanceId === payload.resourceId);
+      } else {
+        // Older clients identify only the type. Accept it when the target is unambiguous.
+        const matching = resources.filter(resource => resource.type === payload.resourceType);
+        if (matching.length === 1) blockTarget = matching[0];
+      }
+      if (!blockTarget) return { ok: false, reason: "recurso_invalido" };
+      details = { ...details, resourceId: blockTarget.instanceId, resourceType: blockTarget.type, targetSeat, turns: 3 };
     } else if (effect === "dados_manipulados") {
       details = { ...details, roll: this.roll(4), remaining: 3 };
     } else if (effect === "refracao_temporal") {
@@ -974,10 +979,9 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     if (searched) {
       const drawn = this.pullResourceFromDeck(seat, searched)!;
       details = { ...details, searchedResource: searched, drawnCardId: drawn.instanceId };
-    } else if (effect === "bloqueio_recurso") {
-      const targetPlayer = this.playerBySeat(details.targetSeat as number)!;
-      targetPlayer.blockedResource = details.resourceType as string;
-      targetPlayer.blockedTurns = 3;
+    } else if (blockTarget) {
+      blockTarget.blockedTurns = 3;
+      blockTarget.freshBlock = true;
     } else if (effect === "dados_manipulados") {
       this.privatePlayers[seat].effects = this.privatePlayers[seat].effects.filter((value) => !value.startsWith("dados_manipulados:"));
       this.privatePlayers[seat].effects.push(`dados_manipulados:${details.roll}:3`);
@@ -1476,13 +1480,11 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     if (state.used) return { ok: false, reason: "habilidade_ja_usada" };
     if (CARD_DEFINITIONS[card.definitionId]?.effect !== "hemodrenario")
       return { ok: false, reason: "habilidade_indisponivel" };
-    const enemy = this.playerBySeat(1 - seat)!;
-    const owner = this.playerBySeat(seat)!;
     const enemyBlood = this.privatePlayers[1 - seat].resources.find((resource) =>
-      resource.type === "sangue" && !resource.used && !(enemy.blockedResource === "sangue" && enemy.blockedTurns > 0));
+      resource.type === "sangue" && !resource.used && !resource.blockedTurns);
     if (!enemyBlood) return { ok: false, reason: "hemodrenario_sem_sangue" };
     const spent = this.privatePlayers[seat].resources.find((resource) =>
-      resource.used && !(owner.blockedResource === resource.type && owner.blockedTurns > 0));
+      resource.used && !resource.blockedTurns);
     if (!spent) return { ok: false, reason: "hemodrenario_sem_recurso_gasto" };
     enemyBlood.used = true;
     spent.used = false;
@@ -1980,10 +1982,6 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     const nextSeat = 1 - seat;
     const endingPlayer = this.playerBySeat(seat)!;
     endingPlayer.hasTakenTurn = true;
-    if (endingPlayer.blockedTurns > 0) {
-      endingPlayer.blockedTurns -= 1;
-      if (endingPlayer.blockedTurns <= 0) endingPlayer.blockedResource = "";
-    }
     const nextPlayer = this.playerBySeat(nextSeat)!;
     // Expira as condições do jogador que terminou o turno.
     this.state.cards.forEach((card: PublicCardState) => {
@@ -2139,7 +2137,7 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
   private spendCost(player: PlayerState, cost: CostPart[]): boolean {
     const seat = player.seatIndex;
     const available = this.privatePlayers[seat].resources.filter(resource =>
-      !resource.used && !(resource.type === player.blockedResource && player.blockedTurns > 0));
+      !resource.used && !resource.blockedTurns);
     const resources = [...available.filter(resource => resource.type !== "nulo"),
       ...available.filter(resource => resource.type === "nulo")];
     const selected = new Set<string>();
@@ -2372,7 +2370,7 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
       mana: player.mana, sangue: player.sangue, ossos: player.ossos, sucata: player.sucata, nulo: player.nulo,
       manaUsed: player.manaUsed, sangueUsed: player.sangueUsed,
       ossosUsed: player.ossosUsed, sucataUsed: player.sucataUsed, nuloUsed: player.nuloUsed,
-      blockedResource: player.blockedResource, blockedTurns: player.blockedTurns, hasTakenTurn: player.hasTakenTurn, initialHandDrawn: player.initialHandDrawn,
+      hasTakenTurn: player.hasTakenTurn, initialHandDrawn: player.initialHandDrawn,
       activeEffects: this.privatePlayers[player.seatIndex]
         ? [
           ...this.privatePlayers[player.seatIndex].effectCards,
@@ -2403,7 +2401,8 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     const abyss = this.privatePlayers.map((data) => (data?.abyss ?? [])
       .map((card) => CARD_DEFINITIONS[card.definitionId]?.name ?? "Carta"));
     const resources = this.privatePlayers.flatMap((data, owner) => (data?.resources ?? []).map((resource) => ({
-      ...resource, owner,
+      instanceId: resource.instanceId, definitionId: resource.definitionId, type: resource.type,
+      amount: resource.amount, used: resource.used, blockedTurns: resource.blockedTurns ?? 0, owner,
     })));
     const payload = {
       phase: this.state.phase, currentPlayer: this.state.currentPlayer, initiativeWinner: this.state.initiativeWinner,
@@ -2432,7 +2431,11 @@ export class KarthaRoom extends Room<{ state: RoomState }> {
     if (this.privatePlayers[player.seatIndex]) this.privatePlayers[player.seatIndex].itemSwapUsed = false;
     const data = this.privatePlayers[player.seatIndex];
     if (data?.resources) {
-      for (const resource of data.resources) resource.used = false;
+      for (const resource of data.resources) {
+        resource.used = false;
+        if (resource.freshBlock) resource.freshBlock = false;
+        else if (resource.blockedTurns) resource.blockedTurns--;
+      }
       this.syncResourceTotals(player.seatIndex);
     } else {
       player.manaUsed = 0; player.sangueUsed = 0; player.ossosUsed = 0; player.sucataUsed = 0; player.nuloUsed = 0;
