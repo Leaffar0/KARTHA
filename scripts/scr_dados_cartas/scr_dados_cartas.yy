@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_dados_cartas",
   "parent":{
-    "name":"Script",
-    "path":"folders/Script.yy",
+    "name":"Cartas",
+    "path":"folders/Scripts/Cartas.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

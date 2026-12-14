@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":9,
   "parent":{
-    "name":"Condicoes",
-    "path":"folders/Sprite/Condicoes.yy",
+    "name":"Efeitos",
+    "path":"folders/Sprites/Efeitos.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

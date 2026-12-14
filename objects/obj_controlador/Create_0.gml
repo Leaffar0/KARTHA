@@ -18,6 +18,10 @@ global.DEBUG_COMBATE = true;
 
 
 depth = -10000; // desenha o menu de ação por cima de absolutamente tudo
+encontro_sineiro = variable_global_exists("modo_partida") && global.modo_partida == "sineiro";
+fileira_sino = 1;
+badaladas_sineiro = 0;
+encontro_coveiro = variable_global_exists("modo_partida") && global.modo_partida == "coveiro";
 modo_partida = (variable_global_exists("modo_partida") && global.modo_partida == "online") ? "online" : "ia";
 vida_pos_x = 0.11; // pode ser sobrescrito por carta específica
 vida_pos_y = 0.07;
@@ -43,6 +47,8 @@ hover_atual = noone;
 golpe_final_origem = "";
 golpe_final_vida = 0;
 carta_preview = noone;
+carta_do_coveiro = noone;
+mostrando_traco = false;
 
 mao_scroll_offset = 0;
 mao_scroll_offset_alvo = 0;

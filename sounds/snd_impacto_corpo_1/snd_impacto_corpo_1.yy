@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_impacto_corpo_1",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Combate",
+    "path": "folders/Sons/Combate.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_d20_visual",
   "parent":{
-    "name":"Script",
-    "path":"folders/Script.yy",
+    "name":"Mesa",
+    "path":"folders/Scripts/Mesa.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

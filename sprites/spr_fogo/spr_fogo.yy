@@ -33,7 +33,7 @@
   "origin":9,
   "parent":{
     "name":"Condicoes",
-    "path":"folders/Sprite/Condicoes.yy",
+    "path":"folders/Sprites/Condicoes.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

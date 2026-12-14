@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_foley_corte_seco",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Combate",
+    "path": "folders/Sons/Combate.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

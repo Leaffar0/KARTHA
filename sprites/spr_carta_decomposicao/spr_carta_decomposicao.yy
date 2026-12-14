@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Cartas",
-    "path":"folders/Sprite/Cartas.yy",
+    "name":"Bencaos e Maldicoes",
+    "path":"folders/Sprites/Cartas/Bencaos e Maldicoes.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

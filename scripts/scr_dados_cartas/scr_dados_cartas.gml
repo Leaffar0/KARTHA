@@ -106,6 +106,8 @@ function lado_oposto(_dono) {
 function nome_jogador_lado(_dono) {
     if (instance_exists(obj_controlador) && obj_controlador.modo_partida == "online")
         return (_dono == "jogador") ? global.online_nome_jogador : global.online_nome_inimigo;
+    if (_dono == "inimigo" && instance_exists(obj_controlador) && obj_controlador.encontro_coveiro) return "COVEIRO";
+    if (_dono == "inimigo" && instance_exists(obj_controlador) && obj_controlador.encontro_sineiro) return "SINEIRO";
     return (_dono == "jogador") ? "JOGADOR" : "INIMIGO";
 }
 
@@ -392,6 +394,7 @@ function processar_turno_ia() {
             obj_controlador.ia_texto_acao = "";
             obj_controlador.turno = "jogador";
             obj_controlador.turnos_completos += 1;
+            if (obj_controlador.encontro_sineiro) sineiro_tocar_no_tabuleiro(obj_controlador);
             anunciar_turno("jogador");
 
             reiniciar_acoes_tropas("jogador");

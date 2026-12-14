@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_mesa_ambiente",
   "parent":{
-    "name":"Script",
-    "path":"folders/Script.yy",
+    "name":"Mesa",
+    "path":"folders/Scripts/Mesa.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

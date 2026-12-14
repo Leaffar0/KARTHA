@@ -16,12 +16,11 @@ var _cy = y + 30;
 var _tamanho = 68;
 var _bx = _cx - _tamanho/2;
 var _by = y - 2;
-// A arte já traz a sombra de contato, rente à base.
+var _escala_x = _tamanho / sprite_get_width(spr_descarte_cesto);
+var _escala_y = _tamanho / sprite_get_height(spr_descarte_cesto);
 draw_set_alpha(1); draw_set_color(c_white);
-draw_sprite_ext(spr_descarte_cesto, 0, _bx, _by,
-    _tamanho/sprite_get_width(spr_descarte_cesto),
-    _tamanho/sprite_get_height(spr_descarte_cesto), 0,
-    c_white, 1);
+desenhar_sombra_contato(spr_descarte_cesto, 0, _bx + 2, _by + 2, _escala_x, _escala_y, 0);
+draw_sprite_ext(spr_descarte_cesto, 0, _bx, _by, _escala_x, _escala_y, 0, c_white, 1);
 
 for (var _i = 0; _i < array_length(cartas_caindo); _i++) {
     var _c = cartas_caindo[_i];

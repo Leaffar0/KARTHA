@@ -15,8 +15,15 @@ function iniciar_pulo_tropa(_carta, _novo_x, _novo_y, _entrada_no_campo = false)
 	_carta.pulo_escala_origem = _entrada_no_campo ? (global.escala_interface / _carta.escala_no_campo) : 1;
 	_carta.escala_animacao = _carta.pulo_escala_origem;
 	_carta.pulo_poeira_ao_pousar = true;
-    if (_entrada_no_campo && obj_controlador.modo_partida != "online")
-        registrar_jogada_recente(_carta.dono, "Tropa convocada", _carta.lane_atual);
+    if (_entrada_no_campo && obj_controlador.modo_partida != "online") {
+        var _texto_entrada = "Tropa convocada";
+        if (obj_controlador.encontro_coveiro && _carta.dono == "inimigo"
+            && historia_separar_carta(_carta.sprite_index)) {
+            obj_controlador.carta_do_coveiro = _carta;
+            _texto_entrada = "O coveiro indica o verso desta carta";
+        }
+        registrar_jogada_recente(_carta.dono, _texto_entrada, _carta.lane_atual);
+    }
     _carta.pulo_som_ao_pousar = _entrada_no_campo;
     _carta.impacto_colocacao_timer = 0;
 }
@@ -1280,7 +1287,7 @@ function executar_mitose(_carta) {
     }
 
     var _dados_filhote = _funcao_filhote();
-    criar_tropa_no_slot(_dados_filhote, _slot_morte, _carta.dono, true);
+    criar_tropa_no_slot(_dados_filhote, _slot_morte, _carta.dono, true, _funcao_filhote);
     var _slots_livres = slots_adjacentes_livres(_slot_morte);
 
     if (array_length(_slots_livres) > 0 && consumir_carta_de_funcao(_funcao_filhote, _carta.dono)) {
@@ -1291,15 +1298,16 @@ function executar_mitose(_carta) {
             obj_controlador.ui_modal.mitose_dono_pendente = _carta.dono;
             obj_controlador.ui_modal.mitose_slots_pendentes = _slots_livres;
         } else {
-            criar_tropa_no_slot(_dados_filhote, _slots_livres[irandom(array_length(_slots_livres) - 1)], "inimigo", true);
+            criar_tropa_no_slot(_dados_filhote, _slots_livres[irandom(array_length(_slots_livres) - 1)], "inimigo", true, _funcao_filhote);
         }
     }
     mostrar_feedback("MITOSE", _slot_morte.x, _slot_morte.y - 40, c_lime, 55);
 }
 
 // Helper genérico: cria uma tropa direto num slot do campo (usado pela Mitose e pode reaproveitar na IA depois)
-function criar_tropa_no_slot(_dados, _slot, _dono, _por_mitose = false) {
+function criar_tropa_no_slot(_dados, _slot, _dono, _por_mitose = false, _origem = noone) {
     var _carta = instance_create_layer(_slot.x, _slot.y, "Instances", obj_carta);
+    _carta.funcao_dados_origem = _origem;
     if (_por_mitose) _carta.mitose_pouso = 1;
     _carta.nome_carta = _dados.nome;
     _carta.sprite_index = (_dados.sprite_carta != noone) ? _dados.sprite_carta : spr_carta_placeholder;

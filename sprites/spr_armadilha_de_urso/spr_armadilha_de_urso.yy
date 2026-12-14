@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Cartas",
-    "path":"folders/Sprite/Cartas.yy",
+    "name":"Armadilhas",
+    "path":"folders/Sprites/Cartas/Armadilhas.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

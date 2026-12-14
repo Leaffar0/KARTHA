@@ -704,6 +704,7 @@ function ia_jogar_cartas() {
                 array_delete(obj_controlador.mao_inimigo, _indice_mao, 1);
 
                 var _carta = instance_create_layer(x, y, "Instances", obj_carta);
+                _carta.funcao_dados_origem = _funcao_sorteada;
                 _carta.nome_carta = _dados.nome;
                 _carta.sprite_index = (_dados.sprite_carta != noone) ? _dados.sprite_carta : spr_carta_placeholder;
                 _carta.escala_base = global.CARTA_LARGURA / sprite_get_width(_carta.sprite_index);

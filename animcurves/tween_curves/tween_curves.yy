@@ -433,7 +433,7 @@
   "name":"tween_curves",
   "parent":{
     "name":"Tween",
-    "path":"folders/Tween/Tween.yy",
+    "path":"folders/Tween.yy",
   },
   "resourceType":"GMAnimCurve",
   "resourceVersion":"2.0",

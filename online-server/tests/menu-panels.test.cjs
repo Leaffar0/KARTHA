@@ -33,20 +33,24 @@ function selectMode(i) {
 for (const width of [640, 1152, 1920]) {
   c.room_width = width;
   const left = c.carta_modo_menu(0, 324);
-  const right = c.carta_modo_menu(1, 324);
+  const middle = c.carta_modo_menu(1, 324);
+  const right = c.carta_modo_menu(2, 324);
   assert.equal(left.x + right.x, width);
   assert(left.x - left.w/2 >= 0 && right.x + right.w/2 <= width);
-  assert(left.x + left.w/2 < right.x - right.w/2);
+  assert(left.x + left.w/2 < middle.x - middle.w/2 && middle.x + middle.w/2 < right.x - right.w/2);
 }
 c.room_width = 1152;
 c.rm_jogo = 1;
+c.rm_vila = 2;
+let vila = 0;
 let started = 0;
-c.trocar_sala_suave = room => { assert.equal(room, c.rm_jogo); started++; };
+c.trocar_sala_suave = room => { if (room === c.rm_vila) vila++; else { assert.equal(room, c.rm_jogo); started++; } };
 c.online_nome_input = 'Teste';
 settle();
 select(0);
 settle();
 selectMode(2);
+assert.equal(vila, 1);
 assert.equal(started, 0);
 assert.equal(c.online_aberto, false);
 selectMode(0);
@@ -56,7 +60,7 @@ selectMode(1);
 assert.equal(c.online_aberto, true);
 assert.equal(c.modo_jogo_aberto, false);
 assert.equal(started, 1);
-console.log('OK: options, deck catalog and both playable mode cards');
+console.log('OK: options, deck catalog and three playable mode cards');
 
 // Drive the actual lobby Step so a failed paste cannot leak the previous field into the room ID.
 const keys = new Set();

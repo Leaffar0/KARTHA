@@ -18,7 +18,7 @@ var _confirmar = false;
 if ((_menu_livre || modo_jogo_aberto) && !transicao_sala_ativa()
     && (_menu_livre || painel_menu_abertura >= 0.85)) {
     if (modo_jogo_aberto && !menu_por_teclado) {
-        for (var _i_modo = 0; _i_modo < 2; _i_modo++) {
+        for (var _i_modo = 0; _i_modo < 3; _i_modo++) {
             var _carta_modo = carta_modo_menu(_i_modo, centro_painel_menu(id));
             if (ponto_carta_menu(_carta_modo, mouse_x, mouse_y)) modo_foco = _i_modo;
         }
@@ -28,7 +28,7 @@ if ((_menu_livre || modo_jogo_aberto) && !transicao_sala_ativa()
     _confirmar = keyboard_check_pressed(vk_enter) && !_clique;
     if (_direcao != 0 || _confirmar) menu_por_teclado = true;
     if (_menu_livre) menu_foco = clamp(menu_foco + _direcao, 0, 3);
-    else modo_foco = clamp(modo_foco + _direcao, 0, 1);
+    else modo_foco = clamp(modo_foco + _direcao, 0, 2);
 }
 var _menu_sobre=-1;
 for(var _i=0;_i<4;_i++) {
@@ -187,13 +187,15 @@ if (modo_jogo_aberto) {
     var _cy=centro_painel_menu(id);
     if(keyboard_check_pressed(vk_escape)) modo_jogo_aberto=false;
     else if(_clique || _confirmar) {
-        for(var _m=0;_m<2;_m++) {
+        for(var _m=0;_m<3;_m++) {
             var _c=carta_modo_menu(_m,_cy);
             if (_confirmar ? _m == modo_foco : ponto_carta_menu(_c,mouse_x,mouse_y)) {
                 tocar_som_variado("clique",0.20);
                 if (_m == 0) {
                     global.modo_partida = "ia";
                     trocar_sala_suave(rm_jogo);
+                } else if (_m == 2) {
+                    trocar_sala_suave(rm_vila);
                 } else {
                     modo_jogo_aberto = false;
                     online_aberto = true;

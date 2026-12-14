@@ -42,8 +42,8 @@
   "nineSlice": null,
   "origin": 4,
   "parent": {
-    "name": "Slots",
-    "path": "folders/Sprite/Slots.yy"
+    "name": "Mesa",
+    "path": "folders/Sprites/Mesa.yy"
   },
   "preMultiplyAlpha": false,
   "resourceType": "GMSprite",

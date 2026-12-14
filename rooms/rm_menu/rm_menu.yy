@@ -30,8 +30,8 @@
   ],
   "name":"rm_menu",
   "parent":{
-    "name":"Sala",
-    "path":"folders/Sala.yy",
+    "name":"Salas",
+    "path":"folders/Salas.yy",
   },
   "parentRoom":null,
   "physicsSettings":{

@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Cartas",
-    "path":"folders/Sprite/Cartas.yy",
+    "name":"Magias",
+    "path":"folders/Sprites/Cartas/Magias.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

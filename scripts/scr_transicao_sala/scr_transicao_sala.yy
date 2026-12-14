@@ -5,8 +5,8 @@
   "isDnD": false,
   "name": "scr_transicao_sala",
   "parent": {
-    "name": "Script",
-    "path": "folders/Script.yy"
+    "name": "Interface",
+    "path": "folders/Scripts/Interface.yy"
   },
   "resourceType": "GMScript",
   "resourceVersion": "2.0"

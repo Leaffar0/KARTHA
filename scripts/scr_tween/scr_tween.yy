@@ -6,7 +6,7 @@
   "name":"scr_tween",
   "parent":{
     "name":"Tween",
-    "path":"folders/Tween/Tween.yy",
+    "path":"folders/Tween.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

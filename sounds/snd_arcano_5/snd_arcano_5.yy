@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_arcano_5",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Magias",
+    "path": "folders/Sons/Magias.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

@@ -10,7 +10,7 @@
   "overriddenProperties":[],
   "parent":{
     "name":"Tween",
-    "path":"folders/Tween/Tween.yy",
+    "path":"folders/Tween.yy",
   },
   "parentObjectId":null,
   "persistent":true,

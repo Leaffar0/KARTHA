@@ -8,7 +8,7 @@ function criar_dados_esquilo() {
     return {
         categoria: "tropa",
         nome: "Esquilo",
-        sprite_carta: noone,
+        sprite_carta: spr_carta_esquilo,
 		vida: 5, 
         sacrificio: 0, 
         dado_dano: 6, 
@@ -70,7 +70,7 @@ function criar_dados_esquilo_evoluido() {
     return {
         categoria: "tropa",
         nome: "Esquilo Gigante",
-        sprite_carta: noone, // troca quando tiver a arte
+        sprite_carta: spr_carta_esquilo_gigante,
 		vida: 12, 
         sacrificio: 0, 
         dado_dano: 10, 

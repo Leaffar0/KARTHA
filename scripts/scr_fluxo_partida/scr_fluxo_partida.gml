@@ -80,6 +80,10 @@ function controlador_processar_fluxo_e_modais(_controle) {
     var _processar = method(_controle, function() {
 // Tela final: bloqueia a partida e permite recomeçar sem fechar o jogo.
 if (partida_encerrada(id)) {
+    // Mesmo uma partida encerrada sem tropas permite examinar a carta ao recolher o baralho.
+    if (encontro_coveiro && global.historia_carta == "") historia_separar_carta(spr_carta_esqueleto);
+    if (encontro_sineiro && vida_inimigo <= 0 && vida_jogador > 0)
+        historia_avancar(EtapaVila.NomeRestaurado, EtapaVila.SineiroVencido);
     if (fim_animacao_timer < 55) return true;
     var _fim_gui_x = device_mouse_x_to_gui(0);
     var _fim_gui_y = device_mouse_y_to_gui(0);
@@ -87,7 +91,8 @@ if (partida_encerrada(id)) {
     var _fim_centro_y = display_get_gui_height() / 2;
     var _clicou_reiniciar = point_in_rectangle(_fim_gui_x, _fim_gui_y, _fim_centro_x - 120, _fim_centro_y + 85, _fim_centro_x + 120, _fim_centro_y + 130);
     if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(ord("R")) || (mouse_check_button_pressed(mb_left) && _clicou_reiniciar)) {
-        if (modo_partida != "online") room_restart();
+        if (encontro_coveiro || encontro_sineiro) trocar_sala_suave(rm_vila);
+        else if (modo_partida != "online") room_restart();
         else if (!online_oponente_saiu && online_ativo()) online_solicitar_revanche();
         else { online_desconectar(); trocar_sala_suave(rm_menu); }
     } else if (modo_partida == "online" && keyboard_check_pressed(vk_escape)) {
@@ -372,6 +377,15 @@ if (ui_modal.descarte_aberto) {
 if (carta_preview != noone) {
     if (!instance_exists(carta_preview) || mouse_check_button_pressed(mb_right) || keyboard_check_pressed(vk_escape)) {
         carta_preview = noone;
+        mostrando_traco = false;
+    } else if (encontro_coveiro && carta_preview == carta_do_coveiro && global.historia_etapa == EtapaVila.Coveiro
+        && keyboard_check_pressed(ord("E"))) {
+        if (mostrando_traco) {
+            historia_avancar(EtapaVila.Coveiro, EtapaVila.Lembranca);
+            registrar_jogada_recente("jogador", "Traço copiado no caderno", carta_preview.lane_atual);
+        }
+        mostrando_traco = !mostrando_traco;
+        tocar_som_variado("pagina", 0.26);
     }
     if (turno == "inimigo" && ia_ativa) processar_turno_ia();
     return true;
@@ -446,7 +460,7 @@ if (ui_modal.pausa_ativa) {
             online_desconectar();
         }
         ui_modal.pausa_ativa = false;
-        trocar_sala_suave(rm_menu);
+        trocar_sala_suave((encontro_coveiro || encontro_sineiro) ? rm_vila : rm_menu);
     } else if (_clicou_opcoes) {
         ui_modal.opcoes_pausa_ativa = true;
     } else if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("P")) || _clicou_continuar) {
@@ -624,7 +638,7 @@ if (ui_modal.mitose_selecao_ativa) {
                 ui_modal.mitose_slots_pendentes = [];
                 return true;
             }
-            criar_tropa_no_slot(ui_modal.mitose_dados_pendentes, _slot_mitose_escolhido, ui_modal.mitose_dono_pendente, true);
+            criar_tropa_no_slot(ui_modal.mitose_dados_pendentes, _slot_mitose_escolhido, ui_modal.mitose_dono_pendente, true, ui_modal.mitose_funcao_pendente);
             ui_modal.mitose_selecao_ativa = false;
             ui_modal.mitose_slots_pendentes = [];
         } else mostrar_aviso_regra("Escolha uma casa adjacente destacada", mouse_x, mouse_y);

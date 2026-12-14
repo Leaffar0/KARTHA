@@ -52,7 +52,7 @@
   "origin":4,
   "parent":{
     "name":"Mesa",
-    "path":"folders/Sprite/Mesa.yy",
+    "path":"folders/Sprites/Mesa.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

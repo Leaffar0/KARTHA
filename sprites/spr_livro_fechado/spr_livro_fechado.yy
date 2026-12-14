@@ -44,8 +44,8 @@
   },
   "origin":4,
   "parent":{
-    "name":"Mesa",
-    "path":"folders/Sprite/Mesa.yy",
+    "name":"Interface",
+    "path":"folders/Sprites/Interface.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

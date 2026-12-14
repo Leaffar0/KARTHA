@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Cartas",
-    "path":"folders/Sprite/Cartas.yy",
+    "name":"Bases e Versos",
+    "path":"folders/Sprites/Cartas/Bases e Versos.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

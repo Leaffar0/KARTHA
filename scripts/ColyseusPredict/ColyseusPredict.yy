@@ -5,8 +5,8 @@
   "isDnD": false,
   "name": "ColyseusPredict",
   "parent": {
-    "name": "Script",
-    "path": "folders/Script.yy"
+    "name": "Online",
+    "path": "folders/Scripts/Online.yy"
   },
   "resourceType": "GMScript",
   "resourceVersion": "2.0"

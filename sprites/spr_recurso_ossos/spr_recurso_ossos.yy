@@ -26,7 +26,7 @@
   "origin":4,
   "parent":{
     "name":"Recursos",
-    "path":"folders/Sprite/Recursos.yy",
+    "path":"folders/Sprites/Cartas/Recursos.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

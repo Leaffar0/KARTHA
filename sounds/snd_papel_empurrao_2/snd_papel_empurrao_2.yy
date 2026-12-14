@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_papel_empurrao_2",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Mesa e Cartas",
+    "path": "folders/Sons/Mesa e Cartas.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

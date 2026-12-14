@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_mimic_bau_1",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Criaturas",
+    "path": "folders/Sons/Criaturas.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

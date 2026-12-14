@@ -762,8 +762,8 @@
   "optionsFile":"options.json",
   "packageId":"",
   "parent":{
-    "name":"KARTHA",
-    "path":"KARTHA.yyp",
+    "name":"Extensoes",
+    "path":"folders/Extensoes.yy",
   },
   "productId":"",
   "resourceType":"GMExtension",

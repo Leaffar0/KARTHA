@@ -49,8 +49,8 @@
   },
   "origin":4,
   "parent":{
-    "name":"Mesa",
-    "path":"folders/Sprite/Mesa.yy",
+    "name":"Dados",
+    "path":"folders/Sprites/Mesa/Dados.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

@@ -42,10 +42,10 @@ if (opcoes_abertas) {
 if(modo_jogo_aberto) {
     var _cy=centro_painel_menu(id);
     var _cw=carta_modo_menu(0,_cy).w;
-    desenhar_painel_carta_menu(room_width/2-(_cw*2+64)/2,_cy-150,room_width/2+(_cw*2+64)/2,_cy+195);
+    desenhar_painel_carta_menu(room_width/2-(_cw*3+80)/2,_cy-150,room_width/2+(_cw*3+80)/2,_cy+195);
     desenhar_texto_ajustado_ui("ESCOLHA SUA PARTIDA",room_width/2,_cy-115,_cw*2+16,0.86);
-    var _nomes=["CONTRA IA","ONLINE"];
-    var _sub=["Você contra a máquina","Convide outro jogador"];
+    var _nomes=["CONTRA IA","ONLINE","HISTÓRIA"];
+    var _sub=["Você contra a máquina","Convide outro jogador","Explore a vila"];
     for(var _m=0;_m<array_length(_nomes);_m++) {
         var _c=carta_modo_menu(_m,_cy);
         var _h = menu_por_teclado ? _m == modo_foco : ponto_carta_menu(_c,mouse_x,mouse_y);

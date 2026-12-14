@@ -11,8 +11,8 @@
   "name":"obj_texto_flutuante",
   "overriddenProperties":[],
   "parent":{
-    "name":"Cartas",
-    "path":"folders/Objetos/Cartas.yy",
+    "name":"Efeitos",
+    "path":"folders/Objetos/Efeitos.yy",
   },
   "parentObjectId":null,
   "persistent":false,

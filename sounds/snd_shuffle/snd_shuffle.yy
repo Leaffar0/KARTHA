@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_shuffle",
   "parent":{
-    "name":"Sound",
-    "path":"folders/Sound.yy",
+    "name":"Mesa e Cartas",
+    "path":"folders/Sons/Mesa e Cartas.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

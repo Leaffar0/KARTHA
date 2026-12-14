@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_ui_clique_1",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Interface e Livro",
+    "path": "folders/Sons/Interface e Livro.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

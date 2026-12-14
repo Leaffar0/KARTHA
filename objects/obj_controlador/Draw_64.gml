@@ -9,7 +9,7 @@ desenhar_resumo_regras_turno();
 var _cor_vida_jogador = make_color_rgb(58, 82, 92);
 var _cor_vida_inimigo = make_color_rgb(114, 62, 61);
 var _rotulo_vida_jogador = (modo_partida == "online") ? global.online_nome_jogador : "Jogador";
-var _rotulo_vida_inimigo = (modo_partida == "online") ? global.online_nome_inimigo : "Inimigo";
+var _rotulo_vida_inimigo = (modo_partida == "online") ? global.online_nome_inimigo : (encontro_sineiro ? "Sineiro" : (encontro_coveiro ? "Coveiro" : "Inimigo"));
 var _tremor_castelo = (dano_castelo_impacto_timer > 0) ? sin(dano_castelo_impacto_timer * 4.7) * dano_castelo_impacto_timer * 0.55 : 0;
 var _barra_x1 = 20 + _tremor_castelo;
 var _barra_x2 = 250 + _tremor_castelo;
@@ -71,6 +71,12 @@ else draw_text(20, 82, (turno == "preparacao") ? "Disputa inicial"
     : (modo_partida == "online" ? nome_jogador_lado(turno) + " — turno"
     : ((turno == "jogador") ? "Seu turno" : "Turno do inimigo")));
 
+if (encontro_sineiro) {
+    draw_set_color(make_color_rgb(248,207,140));
+    var _sino_texto = "Fileira " + string(fileira_sino+1) + "   |   Próximo toque " + string(badaladas_sineiro+1) + "/3";
+    desenhar_texto_ajustado_ui(_sino_texto,20,113,235,0.67);
+    draw_set_color(c_white);
+}
 var _hud_largura = display_get_gui_width();
 desenhar_jogada_recente();
 
@@ -382,13 +388,23 @@ if (instance_exists(previa_visual_carta) && previa_visual_progresso > 0 && contr
         _centro_x+_largura_real*_escala_preview*0.5+8,
         _centro_y+_altura_real*_escala_preview*0.5+12,false);
     draw_set_alpha(1);draw_set_color(c_white);
-    desenhar_face_consulta(_carta, _centro_x, _centro_y, _escala_preview, _carta.image_index,
+    var _indicacao = "Botão direito ou Esc para fechar";
+    if (encontro_coveiro && _carta == carta_do_coveiro) {
+        if (global.historia_etapa == EtapaVila.Coveiro) _indicacao = (mostrando_traco ? "E   Copiar o traço" : "E   Virar a carta") + "      " + _indicacao;
+        else _indicacao = "Traço copiado no caderno      " + _indicacao;
+    }
+    if (mostrando_traco && _carta == carta_do_coveiro) {
+        var _w = _largura_real * _escala_preview, _h = _altura_real * _escala_preview;
+        draw_sprite_stretched(spr_livro_pagina,0,_centro_x-_w/2,_centro_y-_h/2,_w,_h);
+        draw_set_color(make_color_rgb(49,39,35));
+        historia_desenhar_mao(_centro_x,_centro_y,_w/210);
+    } else desenhar_face_consulta(_carta, _centro_x, _centro_y, _escala_preview, _carta.image_index,
         _carta == carta_preview ? previa_visual_progresso : 0, false);
 
     draw_set_halign(fa_center);
     draw_set_color(c_silver);
     draw_text_transformed(_gui_largura_preview * 0.5, _layout_preview.rodape_y,
-        "Botão direito ou Esc para fechar", 0.65, 0.65, 0);
+        _indicacao, 0.65, 0.65, 0);
     draw_set_halign(fa_left);
     draw_set_color(c_white);
 }
@@ -681,7 +697,7 @@ if (ui_modal.pausa_ativa) {
         desenhar_texto_interface(_pausa_cx,_pausa_cy-38,"A partida está aguardando.");
         botao_carta_painel(_pausa_cx-125,_pausa_cy+35,_pausa_cx+125,_pausa_cy+75,"CONTINUAR  [P / ESC]",true);
         botao_carta_painel(_pausa_cx-125,_pausa_cy+90,_pausa_cx+125,_pausa_cy+130,"OPÇÕES",true);
-        botao_carta_painel(_pausa_cx-125,_pausa_cy+145,_pausa_cx+125,_pausa_cy+185,"VOLTAR AO MENU",true);
+        botao_carta_painel(_pausa_cx-125,_pausa_cy+145,_pausa_cx+125,_pausa_cy+185,(encontro_coveiro || encontro_sineiro) ? "VOLTAR À VILA" : "VOLTAR AO MENU",true);
     draw_set_color(c_gray);
     desenhar_texto_ajustado_ui(modo_partida=="online"?"F1 abre o tutorial":"F1: tutorial | F7: laboratório de efeitos",_pausa_cx,_pausa_cy+210,430,0.45);
     }
@@ -735,6 +751,8 @@ if (partida_encerrada(id) && fim_animacao_timer >= 55) {
         _descricao_fim = golpe_final_origem + (golpe_final_vida == 1 ? " tirou o último ponto" :
             " tirou os últimos " + string(golpe_final_vida) + " pontos") + " de vida do castelo.";
     }
+    if (encontro_coveiro) _descricao_fim = global.historia_etapa >= EtapaVila.Lembranca ? "O desenho está no caderno. A espada espera na ferraria." : "Ao recolher o baralho, o coveiro deixa uma carta na mesa para você.";
+    if (encontro_sineiro) _descricao_fim = _venceu ? "O sino emudeceu. Alguém espera na ferraria." : "O Sineiro recolhe as cartas. Sua cadeira continua à mesa.";
     desenhar_texto_ajustado_ui(_descricao_fim, _fim_x, _fim_y, _fim_largura - 32, 1);
     draw_text(_fim_x, _fim_y + 26, "Turnos completos: " + string(turnos_completos));
     draw_text(_fim_x, _fim_y + 50, _cemiterios_fim);
@@ -742,7 +760,8 @@ if (partida_encerrada(id) && fim_animacao_timer >= 55) {
     draw_roundrect(_fim_x - 120, _fim_y + 85, _fim_x + 120, _fim_y + 130, false);
     draw_set_color(c_white);
     draw_roundrect(_fim_x - 120, _fim_y + 85, _fim_x + 120, _fim_y + 130, true);
-    var _botao_fim = "JOGAR NOVAMENTE";
+    var _botao_fim = encontro_coveiro ? (global.historia_etapa == EtapaVila.Coveiro ? "EXAMINAR CARTA" : "VOLTAR À VILA") : "JOGAR NOVAMENTE";
+    if (encontro_sineiro) _botao_fim = "VOLTAR À VILA";
     if (modo_partida == "online") {
         if (online_oponente_saiu || !online_ativo()) _botao_fim = "VOLTAR AO MENU";
         else {

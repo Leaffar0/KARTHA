@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_metal_golpe_3",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Combate",
+    "path": "folders/Sons/Combate.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

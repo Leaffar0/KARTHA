@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_ia",
   "parent":{
-    "name":"Script",
-    "path":"folders/Script.yy",
+    "name":"Partida",
+    "path":"folders/Scripts/Partida.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

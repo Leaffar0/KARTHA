@@ -14,8 +14,8 @@
   "exportDir": "",
   "name": "snd_foley_mimic_2",
   "parent": {
-    "name": "Sound",
-    "path": "folders/Sound.yy"
+    "name": "Criaturas",
+    "path": "folders/Sons/Criaturas.yy"
   },
   "preload": false,
   "resourceType": "GMSound",

@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Particula",
-    "path":"folders/Sprite/Particula.yy",
+    "name":"Efeitos",
+    "path":"folders/Sprites/Efeitos.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

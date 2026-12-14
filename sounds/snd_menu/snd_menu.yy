@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_menu",
   "parent":{
-    "name":"Sound",
-    "path":"folders/Sound.yy",
+    "name":"Musicas",
+    "path":"folders/Sons/Musicas.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

@@ -26,7 +26,7 @@
   "origin":4,
   "parent":{
     "name":"Slots",
-    "path":"folders/Sprite/Slots.yy",
+    "path":"folders/Sprites/Slots.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",
